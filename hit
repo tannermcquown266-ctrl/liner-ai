@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Image Maker</title>
+<style>
+  :root { color-scheme: light dark; --bg:#eef1f8; --card:#fff; --text:#18203a; --accent:#3346d3; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#141a2e; --card:#202844; --text:#eef1f8; --accent:#5b6cf0; }
+  }
+  body { margin:0; background:var(--bg); color:var(--text); font-family:system-ui,sans-serif; }
+  main { max-width:640px; margin:auto; padding:24px 16px; }
+  textarea, #frame { box-sizing:border-box; width:100%; border-radius:12px; background:var(--card); color:var(--text); }
+  textarea { min-height:100px; padding:14px; font:inherit; border:2px solid var(--accent); }
+  button, a { display:inline-block; margin-top:12px; padding:12px 20px; border:0; border-radius:8px;
+              background:var(--accent); color:#fff; font:inherit; cursor:pointer; text-decoration:none; }
+  button:disabled { opacity:.6; cursor:wait; }
+  #frame { margin-top:20px; min-height:300px; display:grid; place-items:center; overflow:hidden; text-align:center; }
+  #frame img { width:100%; display:block; }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Image Maker</h1>
+  <label for="prompt">Describe the picture you want</label>
+  <textarea id="prompt" placeholder="A lighthouse on a cliff at sunset, watercolor"></textarea>
+  <button id="go">Generate image</button>
+  <div id="frame" aria-live="polite">Your image will appear here.</div>
+  <a id="save" download="image.png" hidden>Download image</a>
+</main>
+
+<script src="https://js.puter.com/v2/"></script>
+<script>
+  const $ = id => document.getElementById(id);
+
+  $("go").onclick = async () => {
+    const prompt = $("prompt").value.trim();
+    if (!prompt) { $("frame").textContent = "Type a description first."; return; }
+
+    $("go").disabled = true;
+    $("save").hidden = true;
+    $("frame").textContent = "Generating, this can take a minute...";
+
+    try {
+      const img = await puter.ai.txt2img(prompt, {
+        model: "openai/gpt-image-2.6-flare",
+        quality: "low"
+      });
+      img.alt = prompt;
+      $("frame").replaceChildren(img);
+      $("save").href = img.src;
+      $("save").hidden = false;
+    } catch (err) {
+      console.error(err);
+      $("frame").textContent = "No image was made. The prompt may be blocked, or your Puter allowance may be used up.";
+    } finally {
+      $("go").disabled = false;
+    }
+  };
+</script>
+</body>
+</html>
